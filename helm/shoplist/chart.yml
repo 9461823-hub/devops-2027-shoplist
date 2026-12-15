@@ -1,0 +1,14 @@
+apiVersion: v2
+name: shoplist
+description: ShopList - frontend, backend, stats and postgres
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+resources:
+  requests:
+    cpu: {{ .Values.backend.resources.requests.cpu | quote }}
+    memory: {{ .Values.backend.resources.requests.memory }}
+  limits:
+    cpu: {{ .Values.backend.resources.limits.cpu | quote }}
+    memory: {{ .Values.backend.resources.limits.memory }}

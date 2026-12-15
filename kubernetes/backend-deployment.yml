@@ -31,6 +31,14 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: POSTGRES_USER         # which key holds the user?
+                configMapRef:
+                  name: ____        # name of the Secret
+                  key: ____         # which Secret key holds the database name?
+            - name: DB_USER
+              valueFrom:
+                configMapRef:
+                  name: ____
+                  key: ____         # which key holds the user?
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
