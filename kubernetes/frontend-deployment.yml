@@ -11,7 +11,7 @@
 #
 # Before apply: kubectl apply --dry-run=server -f kubernetes/frontend-deployment.yml
 apiVersion: apps/v1
-kind: deployment
+kind: Deployment
 metadata:
   name: frontend
   namespace: shoplist

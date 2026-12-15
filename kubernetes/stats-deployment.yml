@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: stats
-          image: node:24-alpine
+          image: shoplist-stats:local
           imagePullPolicy: Never
           env:
             - name: BACKEND_URL
