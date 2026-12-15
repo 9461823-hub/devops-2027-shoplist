@@ -11,12 +11,12 @@
 #
 # Before apply: kubectl apply --dry-run=server -f kubernetes/frontend-deployment.yml
 apiVersion: apps/v1
-kind: deployment
+kind: Deployment
 metadata:
   name: frontend
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: { { .Values.frontend.replicas }}
+  replicas: {{ .Values.frontend.replicas }}
   selector:
     matchLabels:
       app: frontend
@@ -27,8 +27,15 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: shoplist-frontend:local
-          imagePullPolicy: Never
+          image: {{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          resources:
+            requests:
+              cpu: {{ .Values.frontend.resources.requests.cpu | quote }}
+              memory: {{ .Values.frontend.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.frontend.resources.limits.cpu | quote }}
+              memory: {{ .Values.frontend.resources.limits.memory }}
           ports:
             - containerPort: 80
 

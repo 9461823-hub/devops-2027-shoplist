@@ -1,7 +1,7 @@
 # postgres-deployment.yml - keeps one postgres pod running
 # Uses three other files by name: the Secret, the ConfigMap and the PVC
 apiVersion: apps/v1
-kind: deployment                          # which resource keeps pods running?
+kind: Deployment                          # which resource keeps pods running?
 metadata:
   name: postgres
   namespace: {{ .Release.Namespace }}
@@ -18,6 +18,13 @@ spec:
       containers:
         - name: postgres
           image: postgres:15-alpine               # same image as in Compose: version 15, alpine
+          resources:
+            requests:
+              cpu: {{ .Values.postgres.resources.requests.cpu | quote }}
+              memory: {{ .Values.postgres.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.postgres.resources.limits.cpu | quote }}
+              memory: {{ .Values.postgres.resources.limits.memory }}
           envFrom:
             - secretRef:
                 name: postgres-secret          # name of the Secret (postgres-secret.yml)
@@ -25,7 +32,7 @@ spec:
             - containerPort: 5432   # postgres port
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "postgres", "-d", "shoplist"]   # user and database from the Secret, plain text
+              command: ["pg_isready", "-U", "shopuser", "-d", "shoplist"]   # match the user and database in the Secret
             initialDelaySeconds: 5
             periodSeconds: 10
           volumeMounts:
@@ -36,7 +43,7 @@ spec:
       volumes:
         - name: postgres-data
           persistentVolumeClaim:
-            claimName: postgres-pvc.yml         # name of the PVC (postgres-pvc.yml)
+            claimName: postgres-pvc         # name of the PVC
         - name: postgres-init
           configMap:
-            name: postgres-configmap.yml              # name of the ConfigMap (postgres-configmap.yml)
+            name: postgres-init              # name of the ConfigMap

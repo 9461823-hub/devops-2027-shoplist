@@ -1,6 +1,6 @@
 # postgres-configmap.yml - init.sql, creates the table on first start
 apiVersion: v1
-kind: configmap                  # which resource stores regular (non-secret) configuration?
+kind: ConfigMap                  # which resource stores regular (non-secret) configuration?
 metadata:
   name: postgres-init       # postgres-deployment mounts it by this exact name
   namespace: {{ .Release.Namespace }}
