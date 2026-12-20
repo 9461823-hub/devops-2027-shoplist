@@ -9,7 +9,7 @@
 - קודם לנסות לבד. הפתרון מקופל מתחת לכל תרגיל, ופותחים אותו רק אחרי ניסיון
 - בכל תרגיל כתוב **מה אמור לקרות**. אם קרה משהו אחר, זה הזמן לחפש בטבלת התקלות במדריך
 
-**השמות בתרגולים:** release בשם `shop`, ב-namespace `shop-helm`, כמו במדריך. בנתם בשם אחר? להחליף בכל הפקודות.
+**השמות בתרגולים:** release בשם `shop`, ב-namespace `shop`, כמו במדריך. בנתם בשם אחר? להחליף בכל הפקודות.
 
 > **התרגולים לא מוגשים.** מה שמוגש הוא [homework.md](homework.md). אבל מי שעושה את התרגולים, שיעורי הבית ייקחו לה חצי מהזמן.
 
@@ -25,7 +25,7 @@
 
 ```shell
 helm lint ./helm/shoplist
-helm template shop ./helm/shoplist -n shop-helm | findstr /C:"replicas:" /C:"image:" /C:"nodePort:"
+helm template shop ./helm/shoplist -n shop | findstr /C:"replicas:" /C:"image:" /C:"nodePort:"
 ```
 
 (ב-Mac: `grep -E "replicas:|image:|nodePort:"` במקום `findstr`.)
@@ -96,9 +96,9 @@ kubectl get pvc -n shop-demo
 **3. לבדוק ולעדכן:**
 
 ```shell
-helm template shop ./helm/shoplist -n shop-helm -s templates/backend-deployment.yml
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml
-kubectl describe pod -n shop-helm -l app=backend
+helm template shop ./helm/shoplist -n shop -s templates/backend-deployment.yml
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml
+kubectl describe pod -n shop -l app=backend
 ```
 
 **מה אמור לקרות:** ב-`describe`, תחת ה-container, שני חלקים חדשים: `Limits` ו-`Requests`, עם הערכים שכתבתן.
@@ -106,13 +106,13 @@ kubectl describe pod -n shop-helm -l app=backend
 **4. לשבור:** תקרת זיכרון קטנה מדי.
 
 ```shell
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml --set backend.resources.limits.memory=20Mi
-kubectl get pods -n shop-helm -w
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml --set backend.resources.limits.memory=20Mi
+kubectl get pods -n shop -w
 ```
 
 **מה אמור לקרות:** pod חדש של backend, שעובר ל-`OOMKilled`, ואחר כך ל-`CrashLoopBackOff`. ה-pods הישנים ממשיכים לעבוד, והאפליקציה בדפדפן עדיין עובדת. למה? (רמז: readinessProbe, שיעור 6.)
 
-**5. לחזור:** `helm rollback shop -n shop-helm`, ולבדוק שאין יותר pod שבור.
+**5. לחזור:** `helm rollback shop -n shop`, ולבדוק שאין יותר pod שבור.
 
 <details>
 <summary>הפתרון</summary>
@@ -187,8 +187,8 @@ backup:
 **4. לבדוק את התנאי:**
 
 ```shell
-helm template shop ./helm/shoplist -n shop-helm | findstr "kind:"
-helm template shop ./helm/shoplist -n shop-helm --set backup.enabled=false | findstr "kind:"
+helm template shop ./helm/shoplist -n shop | findstr "kind:"
+helm template shop ./helm/shoplist -n shop --set backup.enabled=false | findstr "kind:"
 ```
 
 **מה אמור לקרות:** בראשון יש `kind: CronJob` ועוד `PersistentVolumeClaim`. בשני, הם נעלמו.
@@ -196,16 +196,16 @@ helm template shop ./helm/shoplist -n shop-helm --set backup.enabled=false | fin
 **5. להתקין ולהפעיל עכשיו:**
 
 ```shell
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml
-kubectl get cronjob -n shop-helm
-kubectl create job backup-now --from=cronjob/backup -n shop-helm
-kubectl get jobs,pods -n shop-helm
-kubectl logs job/backup-now -n shop-helm
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml
+kubectl get cronjob -n shop
+kubectl create job backup-now --from=cronjob/backup -n shop
+kubectl get jobs,pods -n shop
+kubectl logs job/backup-now -n shop
 ```
 
 **מה אמור לקרות:** ה-Job ב-`1/1`, ה-pod ב-`Completed`, ובלוג: `backup saved: /backup/shoplist-....sql`.
 
-**6. השעון:** לשנות את `schedule` ל-`"*/2 * * * *"` (כל שתי דקות), `upgrade`, ולחכות חמש דקות עם `kubectl get jobs -n shop-helm -w`. כמה Jobs נוצרו? אחר כך להחזיר ל-`"0 2 * * *"`.
+**6. השעון:** לשנות את `schedule` ל-`"*/2 * * * *"` (כל שתי דקות), `upgrade`, ולחכות חמש דקות עם `kubectl get jobs -n shop -w`. כמה Jobs נוצרו? אחר כך להחזיר ל-`"0 2 * * *"`.
 
 <details>
 <summary>הפתרון</summary>
@@ -257,7 +257,7 @@ helm install metrics-server metrics-server/metrics-server -n kube-system --set "
 אחרי דקה:
 
 ```shell
-kubectl top pods -n shop-helm
+kubectl top pods -n shop
 ```
 
 **מה אמור לקרות:** טבלה עם CPU וזיכרון לכל pod. `error: Metrics API not available`? לחכות עוד דקה.
@@ -275,13 +275,13 @@ kubectl top pods -n shop-helm
 **3. עומס:** `upgrade`, ואז, בחלון אחד:
 
 ```shell
-kubectl get hpa -n shop-helm -w
+kubectl get hpa -n shop -w
 ```
 
 ובחלון שני, pod קטן ששולח בקשות בלי הפסקה:
 
 ```shell
-kubectl run load -n shop-helm --rm -it --image=busybox:1.36 --restart=Never -- sh -c "while true; do wget -q -O- http://backend:5000/health > /dev/null; done"
+kubectl run load -n shop --rm -it --image=busybox:1.36 --restart=Never -- sh -c "while true; do wget -q -O- http://backend:5000/health > /dev/null; done"
 ```
 
 **מה אמור לקרות:** בחלון הראשון, האחוז עולה מעל `70%`, ו-`REPLICAS` עולה: 2, 3... לעצור את העומס עם `Ctrl+C`. אחרי כחמש דקות, ה-replicas יורדים חזרה ל-1. ירידה לאט זה בכוונה: כדי לא להוריד מגשים ולהוסיף שוב כל דקה.

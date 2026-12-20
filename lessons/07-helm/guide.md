@@ -176,7 +176,7 @@ backend:          ← המגירה
 
 | ערך | מה הוא | דוגמה |
 |---|---|---|
-| `{{ .Release.Namespace }}` | ה-namespace מהפקודה, `-n` | `shop-helm` |
+| `{{ .Release.Namespace }}` | ה-namespace מהפקודה, `-n` | `shop` |
 | `{{ .Release.Name }}` | השם שנתנו להתקנה | `shop` |
 | `{{ .Release.Revision }}` | מספר הגרסה של ההתקנה | `1`, `2`, `3` |
 
@@ -310,10 +310,10 @@ helm template shop ./helm/shoplist
 בודקות:
 
 ```shell
-helm template shop ./helm/shoplist -n shop-helm
+helm template shop ./helm/shoplist -n shop
 ```
 
-**צפוי:** בכל הקבצים, `namespace: shop-helm`. תריצו שוב עם `-n banana`. ה-chart לא השתנה, התוצאה כן.
+**צפוי:** בכל הקבצים, `namespace: shop`. תריצו שוב עם `-n banana`. ה-chart לא השתנה, התוצאה כן.
 
 ### שלב 4 — ה-backend: replicas ו-image
 
@@ -576,7 +576,7 @@ spec:
 
 ```shell
 helm lint ./helm/shoplist
-helm template shop ./helm/shoplist -n shop-helm
+helm template shop ./helm/shoplist -n shop
 ```
 
 | פקודה | כמו | מה היא בודקת |
@@ -739,21 +739,21 @@ spec:
 ShopList משיעור 6 עדיין רצה ב-namespace `shoplist`, בדלת 30080. מתקינות לידה עותק שני:
 
 ```shell
-helm install shop ./helm/shoplist -n shop-helm --create-namespace --set frontend.nodePort=30081
+helm install shop ./helm/shoplist -n shop --create-namespace --set frontend.nodePort=30081
 ```
 
 | חלק | מה הוא אומר |
 |---|---|
 | `install shop` | התקנה חדשה, בשם `shop` (שם ה-release) |
 | `./helm/shoplist` | מאיזה chart. כאן: תיקייה מקומית |
-| `-n shop-helm` | לאיזה namespace. זה `.Release.Namespace` |
+| `-n shop` | לאיזה namespace. זה `.Release.Namespace` |
 | `--create-namespace` | אם ה-namespace לא קיים, ליצור אותו. במקום `namespace.yml` |
 | `--set frontend.nodePort=30081` | דלת אחרת. 30080 כבר תפוסה |
 
 **צפוי:** `STATUS: deployed`, `REVISION: 1`, ומתחת ההוראות מתוך `NOTES.txt` אם יש.
 
 ```shell
-kubectl get pods -n shop-helm -w
+kubectl get pods -n shop -w
 ```
 
 כשכולם `1/1 Running`: לפתוח `http://localhost:30081`. ובכרטיסייה אחרת `http://localhost:30080`.
@@ -770,9 +770,9 @@ kubectl get pods -n shop-helm -w
 
 ```shell
 helm list -A
-helm status shop -n shop-helm
-helm get values shop -n shop-helm
-kubectl get secrets -n shop-helm
+helm status shop -n shop
+helm get values shop -n shop
+kubectl get secrets -n shop
 ```
 
 | פקודה | מה רואים |
@@ -790,7 +790,7 @@ kubectl get secrets -n shop-helm
 
 ```shell
 # לא להריץ
-helm upgrade shop ./helm/shoplist -n shop-helm --set backend.replicas=3
+helm upgrade shop ./helm/shoplist -n shop --set backend.replicas=3
 ```
 
 <details>
@@ -815,8 +815,8 @@ backend:
 כותבות רק **מה ששונה** מ-`values.yaml`. כל השאר נלקח משם.
 
 ```shell
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml
-kubectl get pods -n shop-helm
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml
+kubectl get pods -n shop
 ```
 
 **צפוי:** `REVISION: 2`, ושלושה pods של backend.
@@ -842,8 +842,8 @@ kubectl get pods -n shop-helm
 שוברות בכוונה: image שלא קיים.
 
 ```shell
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml --set backend.image.tag=oops
-kubectl get pods -n shop-helm
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml --set backend.image.tag=oops
+kubectl get pods -n shop
 ```
 
 **צפוי:** pod חדש של backend ב-`ErrImageNeverPull`. **אבל:** שלושת ה-pods הישנים עדיין `Running`, והאפליקציה ב-30081 עדיין עובדת!
@@ -853,7 +853,7 @@ kubectl get pods -n shop-helm
 עכשיו ההיסטוריה:
 
 ```shell
-helm history shop -n shop-helm
+helm history shop -n shop
 ```
 
 (בקיצור, בלי חלק מהעמודות:)
@@ -870,8 +870,8 @@ REVISION  STATUS      DESCRIPTION
 > **המספרים אצלכן שונים?** אם הרצתן בטעות את הפקודה משלב 11, יש אצלכן revision נוסף עם `failed`. מחפשות ב-`helm history` את ה-revision האחרון שבו ה-image תקין, וחוזרות **אליו**.
 
 ```shell
-helm rollback shop 2 -n shop-helm
-helm history shop -n shop-helm
+helm rollback shop 2 -n shop
+helm history shop -n shop
 ```
 
 **צפוי:** revision **4**, עם `Rollback to 2`. ה-pod השבור נעלם.
@@ -883,9 +883,9 @@ helm history shop -n shop-helm
 ### שלב 13 — uninstall, והארונית שנשארה
 
 ```shell
-helm uninstall shop -n shop-helm
-kubectl get all -n shop-helm
-kubectl get pvc -n shop-helm
+helm uninstall shop -n shop
+kubectl get all -n shop
+kubectl get pvc -n shop
 ```
 
 **צפוי:** אין pods, אין Services. אבל **ה-PVC עדיין שם**, בזכות הפתק `keep`.
@@ -893,14 +893,14 @@ kubectl get pvc -n shop-helm
 מתקינות שוב, עם אותו שם:
 
 ```shell
-helm install shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml
+helm install shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml
 ```
 
 **צפוי:** ב-`localhost:30081` המוצרים שהוספתן קודם עדיין שם. האפליקציה חדשה, הארונית ישנה.
 
 > **`helm uninstall` לעומת `kubectl delete namespace`:** `uninstall` מוחק רק מה שיש עליו מדבקה של ה-release, ומכבד את הפתק `keep`. מחיקת namespace מוחקת **הכל** בתוכו, כולל ה-PVC, בלי לשאול.
 
-> **ה-namespace עצמו** (`shop-helm`) נשאר אחרי `uninstall`. Helm לא מוחק namespace שנוצר עם `--create-namespace`.
+> **ה-namespace עצמו** (`shop`) נשאר אחרי `uninstall`. Helm לא מוחק namespace שנוצר עם `--create-namespace`.
 
 ### בבית: מחזור חיים שלם, לבד
 
@@ -1025,10 +1025,10 @@ helm upgrade --install shoplist ./helm/shoplist -n shoplist --create-namespace -
 **ההדגמה בשיעור: OOMKilled.** נותנות ל-backend תקרה קטנה מדי:
 
 ```shell
-helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml --set backend.resources.limits.memory=20Mi
-kubectl get pods -n shop-helm -w
-kubectl describe pod -n shop-helm -l app=backend      # Last State: Terminated, Reason: OOMKilled
-helm rollback shop -n shop-helm
+helm upgrade shop ./helm/shoplist -n shop -f helm/shoplist/values-test.yaml --set backend.resources.limits.memory=20Mi
+kubectl get pods -n shop -w
+kubectl describe pod -n shop -l app=backend      # Last State: Terminated, Reason: OOMKilled
+helm rollback shop -n shop
 ```
 
 **צפוי:** pod חדש של backend ב-`OOMKilled` ואחר כך `CrashLoopBackOff`. הישנים ממשיכים לעבוד, בזכות readinessProbe. ו-rollback מחזיר את הכל. כל מה שלמדנו היום, ביחד.
@@ -1120,10 +1120,10 @@ spec:
 **ההדגמה בשיעור:** לא מחכים לשתיים בלילה. יוצרות Job מה-CronJob, עכשיו:
 
 ```shell
-kubectl get cronjob -n shop-helm
-kubectl create job backup-now --from=cronjob/backup -n shop-helm
-kubectl get jobs,pods -n shop-helm
-kubectl logs job/backup-now -n shop-helm
+kubectl get cronjob -n shop
+kubectl create job backup-now --from=cronjob/backup -n shop
+kubectl get jobs,pods -n shop
+kubectl logs job/backup-now -n shop
 ```
 
 **צפוי:** ה-pod עובר ל-`Completed`, ה-Job ל-`1/1`, ובלוג: `backup saved: /backup/shoplist-....sql`, ורשימת הקבצים בארונית.
