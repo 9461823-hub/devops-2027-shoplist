@@ -32,7 +32,7 @@ spec:
             - containerPort: 5432   # postgres port
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "shopuser", "-d", "shoplist"]   # match the user and database in the Secret
+              command: ["pg_isready", "-U", {{ .Values.postgres.user | quote }}, "-d", {{ .Values.postgres.database | quote }}]
             initialDelaySeconds: 5
             periodSeconds: 10
           volumeMounts:
