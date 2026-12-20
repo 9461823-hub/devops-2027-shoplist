@@ -6,7 +6,7 @@ backup:
   storage: 1Gi
 
 backend:
-  replicas: 1
+  replicas: 2          # was 1
   image:
     repository: shoplist-backend
     tag: local
