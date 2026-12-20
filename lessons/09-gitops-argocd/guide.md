@@ -158,12 +158,10 @@ kubectl scale deployment backend -n shop --replicas=5
 
 ### שלב 1 — התקנה עם Helm
 
-```bash
-helm repo add argo https://argoproj.github.io/argo-helm
+```powershell
+helm repo add argo https://argoproj.github.io/argo-helm --force-update
 helm repo update
-helm install argocd argo/argo-cd -n argocd --create-namespace \
-    --set configs.params."server\.insecure"=true \
-    --set dex.enabled=false --set notifications.enabled=false
+helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace --set 'configs.params."server\.insecure"=true' --set dex.enabled=false --set notifications.enabled=false --set redis.image.repository=docker.io/library/redis
 ```
 
 - ההגדרה `server.insecure`: בלי https, כי אנחנו על המחשב שלנו. בחברה: תמיד עם https.
@@ -179,9 +177,9 @@ kubectl get pods -n argocd
 
 הכלי Argo CD יוצר סיסמה אקראית למשתמשת `admin`, ושומר אותה ב-Secret. ערכים ב-Secret שמורים ב-base64 (שיעור 6):
 
-```bash
-kubectl -n argocd get secret argocd-initial-admin-secret \
-    -o jsonpath="{.data.password}" | base64 -d; echo
+```powershell
+$encodedPassword = kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}'
+[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($encodedPassword))
 ```
 
 ### שלב 3 — להיכנס לאתר
@@ -247,10 +245,12 @@ helm uninstall shop -n shop
 
 ואז:
 
-```bash
-git add argocd && git commit -m "Argo CD application" && git push
-kubectl apply -f argocd/application.yaml
-kubectl get applications -n argocd
+```powershell
+git add argocd
+if ($LASTEXITCODE -eq 0) { git commit -m "Argo CD application" }
+if ($LASTEXITCODE -eq 0) { git push }
+if ($LASTEXITCODE -eq 0) { kubectl apply -f argocd/application.yml }
+if ($LASTEXITCODE -eq 0) { kubectl get applications -n argocd }
 ```
 
 ```
@@ -341,9 +341,10 @@ git push
 | `prune` | נמחק מ-Git? נשאר ב-cluster | נמחק גם מה-cluster |
 | `selfHeal` | שינוי ביד? OutOfSync, ונשאר | מחזיר למה שכתוב |
 
-```bash
-kubectl apply -f argocd/application.yaml
-git commit -am "Argo CD: automated sync" && git push
+```powershell
+kubectl apply -f argocd/application.yml
+if ($LASTEXITCODE -eq 0) { git commit -am "Argo CD: automated sync" }
+if ($LASTEXITCODE -eq 0) { git push }
 ```
 
 כתוב `configured`, לא `created`: אותו כרטיס, עודכן. תוך שניות: **Auto sync is enabled**, ושני pods של backend.
