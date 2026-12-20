@@ -11,7 +11,7 @@ spec:
     targetRevision: main
     path: helm/shoplist
     helm:
-      valueFiles: [values-registry.yml]
+      valueFiles: [values-registry.yaml]
   destination:                 # which shelf: cluster, namespace
     server: https://kubernetes.default.svc
     namespace: shop
