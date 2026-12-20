@@ -1,14 +1,21 @@
-# .github/workflows/ci.yml
+# .github/workflows/ci.yml - ShopList CI
+#
+# On every push to main:
+#   1. test   - syntax checks and helm lint
+#   2. build  - three images in parallel (matrix), pushed to ghcr.io
+#               with two tags: the short commit id, and latest
+# Run by hand: Actions tab -> ShopList CI -> Run workflow
 
 name: ShopList CI
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: read
-  packages: write
+  contents: read      # read the code
+  packages: write     # push images to ghcr.io
 
 jobs:
   test:
@@ -30,38 +37,38 @@ jobs:
         run: helm lint helm/shoplist
 
   build:
-    needs: test
+    needs: test                                 # only after test passed
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [backend, stats, frontend]
+        service: [backend, stats, frontend]     # three copies of this job, in parallel
     steps:
       - name: Get the code
         uses: actions/checkout@v6
 
-      - name: Prepare image tags
-        id: image
-        shell: bash
+      - name: Image name and tag
         run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "name=ghcr.io/${owner}/shoplist-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
-          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # registry names must be lowercase
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          # short commit id, like a batch number: a1b2c3d
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" |
+            docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" \
+            "app/${{ matrix.service }}"
 
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./app/${{ matrix.service }}
-          push: true
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.sha }}
-            ${{ steps.image.outputs.name }}:latest
+      - name: Push
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+
+      - name: Summary
+        run: echo "Pushed ghcr.io/$OWNER/shoplist-${{ matrix.service }}:$TAG" >> "$GITHUB_STEP_SUMMARY"
